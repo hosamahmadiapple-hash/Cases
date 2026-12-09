@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Case Stories</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Case Stories">
+<meta name="claude:search" content="A dental case portfolio prototype where each fictional patient is told as a story: quick overview, history, diagnosis, treatment plan, steps and before/after photos. Clean, spacious, iPad-friendly design.">
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--ink:#1d1d1f;--mute:#6e6e73;--line:#d2d2d7;--blue:#0066cc;--warn:#b4410e;--tint:#e8eef5;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--card:#1c1c1e;--ink:#f5f5f7;--mute:#a1a1a6;--line:#38383a;--blue:#4da3ff;--warn:#ff9f6b;--tint:#242b35;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#000;--card:#1c1c1e;--ink:#f5f5f7;--mute:#a1a1a6;--line:#38383a;--blue:#4da3ff;--warn:#ff9f6b;--tint:#242b35;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:24px 20px 64px}
+h1{font-size:clamp(34px,7vw,60px);line-height:1.07;letter-spacing:-.02em;margin:32px 0 12px}
+h2{font-size:28px;letter-spacing:-.01em;margin:48px 0 10px}
+p,.mute{color:var(--mute)}
+button,.pick{font:inherit;border:0;border-radius:99px;padding:10px 18px;background:var(--card);color:var(--ink);cursor:pointer;min-height:44px;display:inline-block}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.case{border-radius:24px;padding:0;overflow:hidden;text-align:left}
+.case div{padding:18px}
+.art{height:150px;background:var(--tint);display:grid;place-items:center;font-size:56px;font-weight:700;color:var(--blue)}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;background:var(--card);border-radius:24px;padding:24px;margin-top:20px}
+dt{color:var(--mute);font-size:14px}
+.warn{color:var(--warn);font-weight:600}
+ol{padding-left:22px}li{margin:8px 0}
+.ba{position:relative;aspect-ratio:4/3;border-radius:24px;overflow:hidden;background:var(--tint)}
+.ba span{position:absolute;inset:0;display:grid;place-items:center;font-size:24px;background:var(--tint) center/cover}
+.ba .after{background-color:var(--card)}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue)}
+input[type=file]{display:none}
+:focus-visible{outline:3px solid var(--blue)}
+fieldset{border:0;background:var(--card);border-radius:24px;padding:24px}
+fieldset[hidden]{display:none}
+legend{float:left;width:100%;font-size:24px;font-weight:700;margin-bottom:12px}
+.f{display:block;clear:both;margin:14px 0}
+.f input,.f select,.f textarea{display:block;width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;min-height:44px}
+.ck{display:inline-flex;gap:8px;align-items:center;min-height:44px;margin-right:18px}
+.ck input{width:22px;height:22px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const URLS={};
+const idb=new Promise((ok,no)=>{const q=indexedDB.open("case-stories",1);q.onupgradeneeded=()=>{q.result.createObjectStore("docs");q.result.createObjectStore("blobs")};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const run=async(st,mode,fn)=>{const d=await idb;return new Promise((ok,no)=>{const t=d.transaction(st,mode),q=fn(t.objectStore(st));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})};
+const put=(st,k,v)=>run(st,"readwrite",o=>o.put(v,k)),del=(st,k)=>run(st,"readwrite",o=>o.delete(k));
+const all=async st=>{const k=await run(st,"readonly",o=>o.getAllKeys()),v=await run(st,"readonly",o=>o.getAll());return k.map((x,i)=>[x,v[i]])};
+window.claude={use:async n=>{
+ if(n==="user")return{id:async()=>"me"};
+ if(n==="db")return{collection:()=>({get:async()=>({docs:(await all("docs")).map(([,v])=>({data:()=>v}))})}),doc:p=>{const k=p.split("/").pop();return{set:v=>put("docs",k,v),delete:()=>del("docs",k)}}};
+ for(const [k,b] of await all("blobs"))URLS[k]=URL.createObjectURL(b);
+ return{upload:async b=>{const id="p"+Date.now()+Math.random().toString(36).slice(2,7);await put("blobs",id,b);URLS[id]=URL.createObjectURL(b);return{id}},delete:id=>del("blobs",id)};
+}};
+</script>
+<script>
+const cases=[
+{tooth:"36",type:"Endo",title:"The tooth that kept him awake",who:"34-year-old man",cc:"“Severe pain at night in my lower left tooth.”",med:"No known conditions or allergies",alert:false,dent:"Old amalgam filling, irregular visits",exam:"Deep recurrent caries, lingering response to cold, no tenderness to percussion. Periapical radiograph: normal periapex.",dx:"Symptomatic irreversible pulpitis with normal apical tissues",plan:["Anaesthesia and rubber dam","Root canal treatment","Core build-up","Full-coverage crown"],status:"Crown pending",learn:"Confirm working length with both apex locator and radiograph."},
+{tooth:"11",type:"Operative",title:"A smile she stopped hiding",who:"22-year-old woman",cc:"“My front tooth broke and I don’t like smiling.”",med:"Penicillin allergy",alert:true,dent:"First visit in two years",exam:"Enamel–dentine fracture of the incisal third, vital pulp, no mobility.",dx:"Uncomplicated crown fracture",plan:["Shade selection","Palatal silicone guide","Layered composite","Finishing and polishing"],status:"Completed",learn:"Choose the shade before the tooth dehydrates."},
+{tooth:"CD",type:"Dentures",title:"Eating comfortably again",who:"67-year-old man",cc:"“I can’t chew, my old denture moves.”",med:"Type 2 diabetes, hypertension",alert:true,dent:"Edentulous, same denture for 12 years",exam:"Resorbed mandibular ridge, healthy mucosa.",dx:"Complete edentulism with an ill-fitting denture",plan:["Primary and final impressions","Jaw relation","Try-in","Delivery and follow-up"],status:"Try-in stage",learn:"Border moulding decides retention."}];
+let editing=null,filter="All",open=null,armed=false,db=null,assets=null,uid=null,note="Loading your saved cases…";
+const photos={};
+const app=document.getElementById("app");
+const btn=(label,on,attr)=>`<button ${attr} aria-pressed="${on}">${label}</button>`;
+const t=(n,l,x='')=>`<label class="f">${l}<input name="${n}" ${x}></label>`;
+const a=(n,l)=>`<label class="f">${l}<textarea name="${n}" rows="2"></textarea></label>`;
+const s=(n,l,o)=>`<label class="f">${l}<select name="${n}">${o.map(v=>`<option>${v}</option>`).join("")}</select></label>`;
+const conditions=["Diabetes","Hypertension","Heart disease","Bleeding disorder","Asthma","Hepatitis","Kidney disease","Epilepsy","Pregnancy","None of these"];
+const steps=[
+["Patient",t("age","Age",'type="number"')+s("gender","Gender",["man","woman","boy","girl"])],
+["Complaint",t("title","Story title")+s("type","Case type",["Endo","Operative","Post & Core","Dentures"])+t("tooth","Tooth number (FDI, e.g. 36)")+a("cc","Chief complaint, in the patient’s words")+a("hpi","History of the complaint: onset, duration, triggers, relief")],
+["Medical history",conditions.map(c=>`<label class="ck"><input type="checkbox" name="cond" value="${c}">${c}</label>`).join("")+t("allergy","Allergies (write “none” if none)")+t("drugs","Current medications")+a("medmore","Hospital admissions, surgery, other details")],
+["Dental history",t("last","Last dental visit")+t("prev","Previous treatments")+t("anes","Problems with anaesthesia or extraction")+t("hygiene","Brushing and flossing")+t("habits","Smoking, clenching or other habits")],
+["Diagnosis and plan",a("extra","Extraoral examination")+a("intra","Intraoral examination")+a("xray","Radiographic findings")+a("dx","Diagnosis")+a("plan","Treatment plan, one step per line")+a("learn","What I learned")]];
+const form=()=>`<div class="row"><button data-back>Cancel</button></div><h1>New case</h1><p>The case gets a code. Don’t type names, phone numbers or file numbers anywhere.</p>${steps.map(([h,body],i)=>`<fieldset ${i?"hidden":""}><legend>${i+1} of ${steps.length}: ${h}</legend>${body}<div class="row" style="clear:both">${i?`<button data-step="${i-1}">Previous</button>`:""}${i<steps.length-1?`<button data-step="${i+1}" aria-pressed="true">Next</button>`:`<button data-save aria-pressed="true">Save case</button>`}</div></fieldset>`).join("")}`;
+async function save(){
+ const esc=v=>v.trim().replace(/[&<>"]/g,m=>`&#${m.charCodeAt(0)};`);
+ const v=n=>esc(app.querySelector(`[name=${n}]`).value);
+ const lines=list=>list.map(([l,n])=>`${l}: ${v(n)||"not recorded"}`).join("<br>");
+ const cond=[...app.querySelectorAll("[name=cond]:checked")].map(x=>x.value);
+ const real=cond.filter(x=>x!=="None of these");
+ cases.push({tooth:v("tooth")||"?",type:app.querySelector("[name=type]").value,title:v("title")||"Untitled case",who:(v("age")?v("age")+"-year-old ":"")+v("gender"),cc:v("cc")||"Not recorded",
+ med:`Conditions: ${real.join(", ")||(cond.length?"none of those listed":"not recorded")}<br>`+lines([["Allergies","allergy"],["Medications","drugs"],["Other","medmore"]]),
+ alert:real.length>0||!/^(|none|no)$/i.test(v("allergy")),
+ dent:lines([["Complaint history","hpi"],["Last visit","last"],["Previous treatment","prev"],["Anaesthesia or extraction problems","anes"],["Oral hygiene","hygiene"],["Habits","habits"]]),
+ exam:lines([["Extraoral","extra"],["Intraoral","intra"],["Radiograph","xray"]]),
+ dx:v("dx")||"Not recorded",plan:v("plan").split("\n").filter(Boolean),status:"In progress",learn:v("learn")||"Not written yet"});
+ const c=cases[cases.length-1];
+ c.raw={cond};app.querySelectorAll("fieldset [name]:not([name=cond])").forEach(el=>c.raw[el.name]=el.value);
+ if(editing){
+  cases.pop();const old=editing,{status,...rest}=c;Object.assign(old,rest);editing=null;
+  open=cases.indexOf(old);render();await persist(old);return;
+ }
+ const pre={Endo:"END",Operative:"OPR","Post & Core":"PC",Dentures:"DEN"}[c.type];
+ const n=Math.max(0,...cases.filter(x=>x.code&&x.type===c.type).map(x=>+x.code.split("-")[1]))+1;
+ c.code=pre+"-"+String(n).padStart(3,"0");c.id=c.code+"-"+Date.now();c.ph={x:[]};
+ filter="All";open=cases.length-1;render();
+ await persist(c);
+}
+function rawOf(c){
+ if(c.raw)return c.raw;
+ const dec=v=>{const x=document.createElement("textarea");x.innerHTML=v;return /^(not recorded|not written yet|\?)$/i.test(x.value)?"":x.value};
+ const get=(str,l)=>{const q=str.split("<br>").find(x=>x.startsWith(l+": "));return q?dec(q.slice(l.length+2)):""};
+ const r={title:dec(c.title),type:c.type,tooth:dec(c.tooth),cc:dec(c.cc),dx:dec(c.dx),learn:dec(c.learn),plan:c.plan.map(dec).join("\n"),age:(c.who.match(/^\d+/)||[""])[0],gender:c.who.split(" ").pop()};
+ [[c.med,{allergy:"Allergies",drugs:"Medications",medmore:"Other"}],[c.dent,{hpi:"Complaint history",last:"Last visit",prev:"Previous treatment",anes:"Anaesthesia or extraction problems",hygiene:"Oral hygiene",habits:"Habits"}],[c.exam,{extra:"Extraoral",intra:"Intraoral",xray:"Radiograph"}]].forEach(([str,m])=>{for(const k in m)r[k]=get(str,m[k])});
+ const q=get(c.med,"Conditions");r.cond=q==="none of those listed"?["None of these"]:q.split(", ");
+ return r;
+}
+function fill(){
+ const r=rawOf(editing);
+ app.querySelectorAll("fieldset [name]").forEach(el=>{if(el.name==="cond")el.checked=r.cond.includes(el.value);else if(r[el.name])el.value=r[el.name]});
+ app.querySelector("h1").textContent="Edit "+editing.code;
+}
+const log=c=>`<h2>Visit log</h2>${(c.visits||[]).map((v,i)=>`<p><b>${v.date}</b><br>${v.done}<br><button data-unvisit="${i}">Remove visit</button></p>`).join("")||"<p>No visits yet.</p>"}
+ <fieldset><label class="f">Visit date<input type="date" id="vdate"></label><label class="f">What was done<textarea id="vdone" rows="2"></textarea></label><button data-visit aria-pressed="true">Add visit</button></fieldset>`;
+function present(c){
+ const u=i=>URLS[i],s=photos[cases.indexOf(c)]||{};
+ const p=c.ph?{b:c.ph.b&&u(c.ph.b),a:c.ph.a&&u(c.ph.a),x:c.ph.x.map(u)}:{b:s.b,a:s.a,x:s.x||[]};
+ const pic=(src,l)=>`<figure style="flex:1;min-width:240px"><img src="${src}" alt="${l}" style="width:100%;max-height:55vh;object-fit:contain"><figcaption>${l}</figcaption></figure>`;
+ const slides=[`<h1>${c.title}</h1><p>${c.code||"Fictional example"}: a ${c.who}</p>`,
+ `<h2>Chief complaint</h2><h1>${c.cc}</h1>`,
+ `<h2>Medical history</h2><p class="${c.alert?"warn":""}">${c.med}</p><h2>Dental history</h2><p>${c.dent}</p>`,
+ `<h2>Examination</h2><p>${c.exam}</p>`,
+ ...p.x.map((x,i)=>pic(x,"Radiograph "+(i+1))),
+ `<h2>Diagnosis</h2><p>${c.dx}</p><h2>Treatment plan</h2><ol>${c.plan.map(x=>`<li>${x}</li>`).join("")}</ol>`];
+ if(c.visits&&c.visits.length)slides.push(`<h2>Visits</h2>${c.visits.map(v=>`<p><b>${v.date}</b><br>${v.done}</p>`).join("")}`);
+ if(p.b||p.a)slides.push(`<h2>Before and after</h2><div class="row">${p.b?pic(p.b,"Before"):""}${p.a?pic(p.a,"After"):""}</div>`);
+ slides.push(`<h2>What I learned</h2><h1>${c.learn}</h1>`);
+ let i=0;const o=document.createElement("div");
+ o.style.cssText="position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;padding:calc(20px + env(safe-area-inset-top,0px)) 24px calc(12px + env(safe-area-inset-bottom,0px));font-size:22px";
+ const go=n=>{
+  i=Math.max(0,Math.min(slides.length-1,n));
+  o.innerHTML=`<div style="flex:1;overflow:auto;display:flex"><div style="margin:auto;width:100%;max-width:900px">${slides[i]}</div></div><div class="row" style="justify-content:center;align-items:center;margin:8px 0 0"><button data-g="x">Exit</button><button data-g="-1">Previous</button><span>${i+1} / ${slides.length}</span><button data-g="1" aria-pressed="true">Next</button></div>`;
+ };
+ const close=()=>{o.remove();removeEventListener("keydown",key)};
+ const key=e=>{if(e.key==="Escape")close();if(e.key==="ArrowRight")go(i+1);if(e.key==="ArrowLeft")go(i-1)};
+ o.onclick=e=>{const g=e.target.dataset.g;if(g==="x")close();else if(g)go(i+ +g)};
+ addEventListener("keydown",key);document.body.append(o);go(0);
+}
+function tracker(){
+ const done=cases.filter(c=>c.id&&c.status==="Completed");
+ const endo=done.filter(c=>c.type==="Endo");
+ const spot=c=>{const m=String(c.raw?c.raw.tooth:c.tooth).replace(/[٠-٩]/g,x=>"٠١٢٣٤٥٦٧٨٩".indexOf(x)).trim().match(/^[1-4]([1-8])$/);return m?(+m[1]<4?"a":+m[1]<6?"p":"m"):""};
+ const bar=(l,n,of)=>`<div><dt>${l}</dt><dd><b>${Math.min(n,of)} of ${of}</b>, ${Math.max(0,of-n)} left<progress value="${n}" max="${of}" style="display:block;width:100%"></progress></dd></div>`;
+ const by=k=>endo.filter(c=>spot(c)===k).length;
+ const a=by("a"),p=by("p"),m=by("m");
+ return `<dl>${bar("Operative",done.filter(c=>c.type==="Operative").length,10)}${bar("Endo",Math.min(a,2)+Math.min(p,2)+Math.min(m,1),5)}${bar("Endo anterior",a,2)}${bar("Endo premolar",p,2)}${bar("Endo molar",m,1)}</dl>`;
+}
+function home(){
+ const list=cases.map((c,i)=>[c,i]).filter(([c])=>filter==="All"||c.type===filter);
+ return `<h1>Every patient has a story.</h1><p>A clinical case portfolio. Examples are fictional. Your saved cases are listed after them.</p>${tracker()}
+ <div class="row"><button data-new aria-pressed="true">New case</button></div>
+ <div class="row">${["All","Endo","Operative","Post & Core","Dentures"].map(f=>btn(f,f===filter,`data-f="${f}"`)).join("")}</div>
+ <div class="grid">${list.map(([c,i])=>`<button class="case" data-c="${i}"><span class="art">${c.tooth}</span><div><b>${c.title}</b><br>${c.code||"Example"}<br><span class="mute">${c.type}, ${c.status}</span></div></button>`).join("")}</div>`;
+}
+function story(c){
+ const u=i=>i&&URLS[i];
+ const p=c.ph?{b:u(c.ph.b),a:u(c.ph.a),x:c.ph.x.length?c.ph.x.map(u):null}:photos[open]||{};
+ const img=k=>p[k]?`style="background-image:url(${p[k]});color:transparent"`:"";
+ return `<div class="row"><button data-back>Back to cases</button><button data-present aria-pressed="true">Present</button>${c.id?`<button data-edit>Edit case</button><select id="status" aria-label="Status" style="font:inherit;border-radius:99px;padding:0 16px;min-height:44px">${["In progress","Completed","Follow-up"].map(v=>`<option ${v===c.status?"selected":""}>${v}</option>`).join("")}</select>`:""}</div>
+ <h1>${c.title}</h1><p>${c.code||"Fictional example"}: a ${c.who}.</p>
+ <dl><div><dt>Chief complaint</dt><dd>${c.cc}</dd></div>
+ <div><dt>Medical history</dt><dd class="${c.alert?"warn":""}">${c.med}</dd></div>
+ <div><dt>Diagnosis</dt><dd>${c.dx}</dd></div><div><dt>Status</dt><dd id="st">${c.status}</dd></div></dl>
+ <h2>Dental history</h2><p>${c.dent}</p>
+ <h2>Examination</h2><p>${c.exam}</p>
+ <h2>Radiographs</h2>
+ ${p.x?p.x.map((u,i)=>`<figure style="margin:12px 0;background:#000;border-radius:16px;overflow:hidden"><img src="${u}" alt="Radiograph ${i+1}" style="display:block;width:100%;max-height:70vh;object-fit:contain"></figure>`).join(""):"<p>No radiographs yet. Add pre-op, working length or post-op images.</p>"}
+ <div class="row"><label class="pick">Add radiographs<input type="file" accept="image/*" multiple data-p="x"></label></div>
+ <h2>Treatment plan</h2><ol>${c.plan.map(s=>`<li>${s}</li>`).join("")}</ol>
+ <h2>Before and after</h2>
+ <div class="ba"><span ${img("b")}>Before photo</span><span class="after" id="after" ${img("a")?img("a"):""}>After photo</span></div>
+ <input type="range" id="slide" value="50" aria-label="Compare before and after">
+ <div class="row"><label class="pick">Add before photo<input type="file" accept="image/*" data-p="b"></label><label class="pick">Add after photo<input type="file" accept="image/*" data-p="a"></label></div>
+ ${c.id?log(c):""}
+ <h2>What I learned</h2><p>${c.learn}</p>${c.id?`<div class="row"><button data-del>${armed?"Tap again to delete for good":"Delete case"}</button></div>`:""}`;
+}
+const clip=v=>{const a=document.getElementById("after");if(a)a.style.clipPath=`inset(0 0 0 ${v}%)`};
+function render(){app.innerHTML=`<p role="status">${note}</p>`+(open===null?home():open==="new"?form():story(cases[open]));clip(50)}
+const say=m=>{note=m;const el=app.querySelector("[role=status]");if(el)el.textContent=m};
+const path=c=>`data/users/${uid}/${c.id}`;
+async function persist(c){
+ if(!db)return say("Saving isn’t available here. This case will be lost when you close the page.");
+ say("Saving…");
+ try{await db.doc(path(c)).set(c);say("Saved")}catch(e){say("Couldn’t save. Check your connection and try again.")}
+}
+async function shrink(file){
+ const img=await createImageBitmap(file),k=Math.min(1,2200/Math.max(img.width,img.height));
+ const cv=document.createElement("canvas");cv.width=img.width*k;cv.height=img.height*k;
+ cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+ return new Promise(res=>cv.toBlob(res,"image/jpeg",.92));
+}
+async function init(){
+ try{
+  const user=await claude.use("user");db=await claude.use("db");assets=await claude.use("assets");
+  uid=user&&await user.id();
+  if(!db||!uid){db=null;say("Saving isn’t available in this view.")}
+  else{(await db.collection("data/users/"+uid).get()).docs.forEach(d=>cases.push(JSON.parse(JSON.stringify(d.data()))));note=""}
+ }catch(e){db=null;note="Couldn’t load saved cases. Reload the page before adding new ones."}
+ if(open===null)render();else say(note);
+}
+app.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b||b.disabled)return;
+ const d=b.dataset;
+ if(d.step){app.querySelectorAll("fieldset").forEach((f,i)=>f.hidden=i!==+d.step);scrollTo(0,0);return}
+ if("new" in d){open="new";scrollTo(0,0)}
+ if("save" in d){b.disabled=true;save();scrollTo(0,0);return}
+ if(d.f)filter=d.f;
+ if(d.c){open=+d.c;scrollTo(0,0)}
+ if("del" in d){
+  if(!armed){armed=true;render();return}
+  const c=cases[open];armed=false;
+  (async()=>{try{
+   if(db)await db.doc(path(c)).delete();
+   cases.splice(cases.indexOf(c),1);open=null;note="Case deleted";render();
+   for(const i of [c.ph.b,c.ph.a,...c.ph.x])if(i&&assets)await assets.delete(i);
+  }catch(x){say("Couldn’t delete everything. Try again.")}})();
+  return;
+ }
+ armed=false;
+ if("present" in d){present(cases[open]);return}
+ if("edit" in d){editing=cases[open];open="new";render();fill();scrollTo(0,0);return}
+ if("visit" in d||d.unvisit){
+  const c=cases[open],list=c.visits=c.visits||[];
+  if(d.unvisit)list.splice(+d.unvisit,1);
+  else{
+   const date=app.querySelector("#vdate").value,done=app.querySelector("#vdone").value.trim().replace(/[&<>"]/g,m=>`&#${m.charCodeAt(0)};`);
+   if(!date||!done){say("Add both the date and what was done.");scrollTo(0,0);return}
+   list.push({date,done});list.sort((x,y)=>x.date.localeCompare(y.date));
+  }
+  render();persist(c);return;
+ }
+ if("back" in d){open=editing?cases.indexOf(editing):null;editing=null}
+ render();
+});
+app.addEventListener("input",e=>{if(e.target.id==="slide")clip(e.target.value)});
+app.addEventListener("change",async e=>{
+ const c=cases[open];
+ if(e.target.id==="status"){c.status=e.target.value;app.querySelector("#st").textContent=c.status;await persist(c);return}
+ if(c&&c.ph&&e.target.files&&e.target.files.length){
+  if(!assets)return say("Photo saving isn’t available here.");
+  const k=e.target.dataset.p,files=[...e.target.files];say("Uploading…");
+  try{
+   for(const file of files){const {id}=await assets.upload(await shrink(file));if(k==="x")c.ph.x.push(id);else c.ph[k]=id}
+   await persist(c);
+  }catch(x){await persist(c);say("A photo didn’t upload. Try adding it again.")}
+  if(cases[open]===c)render();
+  return;
+ }
+ const f=e.target.files&&e.target.files[0];if(!f)return;
+ const k=e.target.dataset.p,set=photos[open]=photos[open]||{};
+ if(k==="x")set.x=(set.x||[]).concat([...e.target.files].map(u=>URL.createObjectURL(u)));
+ else set[k]=URL.createObjectURL(f);
+ render();
+});
+render();init();
+</script>
+<div class="row" style="justify-content:center"><button id="bk">Backup</button><label class="pick">Restore backup<input type="file" id="rs" accept=".json"></label></div>
+<script>
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+let ready=null;const bk=document.getElementById("bk");
+bk.onclick=async()=>{
+ if(ready){
+  const f=ready;ready=null;bk.textContent="Backup";
+  if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f]}).catch(()=>{});
+  const l=document.createElement("a");l.href=URL.createObjectURL(f);l.download=f.name;l.click();return;
+ }
+ bk.textContent="Preparing…";
+ const url=b=>new Promise(ok=>{const x=new FileReader();x.onload=()=>ok(x.result);x.readAsDataURL(b)});
+ const blobs=[];for(const [k,b] of await all("blobs"))blobs.push([k,await url(b)]);
+ ready=new File([JSON.stringify({docs:await all("docs"),blobs})],"cases-backup-"+new Date().toISOString().slice(0,10)+".json",{type:"application/json"});
+ bk.textContent="Save backup file";
+};
+document.getElementById("rs").onchange=async e=>{
+ try{
+  const data=JSON.parse(await e.target.files[0].text());
+  for(const [k,u] of data.blobs)await put("blobs",k,await (await fetch(u)).blob());
+  for(const [k,v] of data.docs)await put("docs",k,v);
+  location.reload();
+ }catch(x){say("That file couldn’t be restored. Choose a backup made by this app.")}
+};
+</script>
+</body>
+</html>
