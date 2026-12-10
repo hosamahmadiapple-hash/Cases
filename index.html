@@ -260,7 +260,7 @@ app.addEventListener("change",async e=>{
 });
 render();init();
 </script>
-<div class="row" style="justify-content:center"><button id="bk">Backup</button><label class="pick">Restore backup<input type="file" id="rs" accept=".json"></label></div>
+<div class="row" style="justify-content:center"><button id="bk">Backup</button><label class="pick">Restore backup<input type="file" id="rs" accept=".txt,.json"></label></div>
 <script>
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
@@ -274,7 +274,7 @@ bk.onclick=async()=>{
  bk.textContent="Preparing…";
  const url=b=>new Promise(ok=>{const x=new FileReader();x.onload=()=>ok(x.result);x.readAsDataURL(b)});
  const blobs=[];for(const [k,b] of await all("blobs"))blobs.push([k,await url(b)]);
- ready=new File([JSON.stringify({docs:await all("docs"),blobs})],"cases-backup-"+new Date().toISOString().slice(0,10)+".json",{type:"application/json"});
+ ready=new File([JSON.stringify({docs:await all("docs"),blobs})],"cases-backup-"+new Date().toISOString().slice(0,10)+".txt",{type:"text/plain"});
  bk.textContent="Save backup file";
 };
 document.getElementById("rs").onchange=async e=>{
