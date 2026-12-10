@@ -129,6 +129,7 @@ function present(c){
  `<h2>Examination</h2><p>${c.exam}</p>`,
  ...p.x.map((x,i)=>pic(x,"Radiograph "+(i+1))),
  `<h2>Diagnosis</h2><p>${c.dx}</p><h2>Treatment plan</h2><ol>${c.plan.map(x=>`<li>${x}</li>`).join("")}</ol>`];
+ canalLines(c).forEach(t=>slides.push(`<h2>Canal</h2><p>${t}</p>`));
  (c.visits||[]).forEach(v=>{slides.push(`<h2>Visit ${v.date}</h2><p>${v.done}</p>`);(v.photos||[]).forEach(f=>slides.push(pic(URLS[f.id],v.date+", "+f.label)))});
  if(p.b||p.a)slides.push(`<h2>Before and after</h2><div class="row">${p.b?pic(p.b,"Before"):""}${p.a?pic(p.a,"After"):""}</div>`);
  slides.push(`<h2>What I learned</h2><h1>${c.learn}</h1>`);
@@ -177,6 +178,7 @@ async function report(c){
  if(c.question){head("Question for supervisor");text(c.question,32)}
  for(const [t,v] of [["Chief complaint",c.cc],["Medical history",c.med],["Dental history",c.dent],["Examination",c.exam],["Diagnosis",c.dx],["Treatment plan",c.plan.join("<br>")]]){head(t);text(v)}
  for(const [i,id] of c.ph.x.entries())await image(id,"Radiograph "+(i+1));
+ for(const t of canalLines(c)){head("Canal");text(t)}
  for(const v of c.visits||[]){head("Visit "+v.date);text(v.done);for(const f of v.photos||[])await image(f.id,f.label)}
  await image(c.ph.b,"Before");await image(c.ph.a,"After");
  const jpgs=[];for(const p of pages)jpgs.push(new Uint8Array(await (await new Promise(ok=>p.toBlob(ok,"image/jpeg",.85))).arrayBuffer()));
@@ -199,6 +201,10 @@ function pdf(jpgs){
  add(`xref\n0 ${n}\n0000000000 65535 f \n`+at.slice(1).map(o=>String(o).padStart(10,"0")+" 00000 n \n").join("")+`trailer\n<</Size ${n}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
  return new Blob(parts,{type:"application/pdf"});
 }
+const safe=v=>String(v||"").replace(/[&<>"]/g,m=>`&#${m.charCodeAt(0)};`);
+const COLS=[["n","Canal"],["ref","Reference point"],["wl","Working length (mm)"],["mf","Master file"],["note","Notes"]];
+const canals=c=>`<h2>Canals</h2>${(c.canals||[]).map((r,i)=>`<fieldset style="margin-bottom:12px">${COLS.map(([k,l])=>`<label class="f">${l}<input data-cn="${i}" data-k="${k}" value="${safe(r[k])}" dir="auto"></label>`).join("")}<button data-uncanal="${i}">Remove canal</button></fieldset>`).join("")}<div class="row"><button data-addcanal>Add canal</button></div>`;
+const canalLines=c=>(c.canals||[]).map(r=>COLS.map(([k,l])=>`${l}: ${safe(r[k])||"not recorded"}`).join("<br>"));
 function home(){
  const list=cases.map((c,i)=>[c,i]).filter(([c])=>filter==="All"||c.type===filter);
  return `<h1>Every patient has a story.</h1><p>A clinical case portfolio. Examples are fictional. Your saved cases are listed after them.</p>${tracker()}
@@ -225,12 +231,13 @@ function story(c){
  <div class="ba"><span ${img("b")}>Before photo</span><span class="after" id="after" ${img("a")?img("a"):""}>After photo</span></div>
  <input type="range" id="slide" value="50" aria-label="Compare before and after">
  <div class="row"><label class="pick">Add before photo<input type="file" accept="image/*" data-p="b"></label><label class="pick">Add after photo<input type="file" accept="image/*" data-p="a"></label></div>
+ ${c.id&&c.type==="Endo"?canals(c):""}
  ${c.id?log(c):""}
  ${c.id?`<h2>Share with supervisor</h2><label class="f">My question<textarea id="q" rows="3" dir="auto">${(c.question||"").replace(/</g,"&lt;")}</textarea></label><button data-pdf aria-pressed="true">Create PDF</button><p>No names, faces or file numbers before you send it.</p>`:""}
  <h2>What I learned</h2><p>${c.learn}</p>${c.id?`<div class="row"><button data-del>${armed?"Tap again to delete for good":"Delete case"}</button></div>`:""}`;
 }
 const clip=v=>{const a=document.getElementById("after");if(a)a.style.clipPath=`inset(0 0 0 ${v}%)`};
-function render(){app.innerHTML=`<p role="status">${note}</p>`+(open===null?home():open==="new"?form():story(cases[open]));clip(50)}
+function render(){pdfFile=null;app.innerHTML=`<p role="status">${note}</p>`+(open===null?home():open==="new"?form():story(cases[open]));clip(50)}
 const say=m=>{note=m;const el=app.querySelector("[role=status]");if(el)el.textContent=m};
 const path=c=>`data/users/${uid}/${c.id}`;
 async function persist(c){
@@ -272,6 +279,11 @@ app.addEventListener("click",e=>{
   return;
  }
  armed=false;
+ if("addcanal" in d||d.uncanal){
+  const c=cases[open];c.canals=c.canals||[];
+  if(d.uncanal)c.canals.splice(+d.uncanal,1);else c.canals.push({n:["Buccal","Palatal"][c.canals.length]||""});
+  render();persist(c);return;
+ }
  if("pdf" in d){
   if(pdfFile){
    const f=pdfFile;pdfFile=null;b.textContent="Create PDF";
@@ -302,6 +314,7 @@ app.addEventListener("click",e=>{
 app.addEventListener("input",e=>{if(e.target.id==="slide")clip(e.target.value)});
 app.addEventListener("change",async e=>{
  const c=cases[open];
+ if(e.target.dataset.cn){c.canals[+e.target.dataset.cn][e.target.dataset.k]=e.target.value;pdfFile=null;await persist(c);return}
  if(e.target.id==="q"){c.question=e.target.value;await persist(c);return}
  if(e.target.dataset.vp){
   const v=c.visits[+e.target.dataset.vp],label=app.querySelector("#lb"+e.target.dataset.vp).value,files=[...e.target.files];say("Saving photos…");
